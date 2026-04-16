@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Displacement Field - Step by Step</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #4af, #a4f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .intro {
+      font-size: 1.1rem;
+      color: #888;
+      margin-bottom: 60px;
+      max-width: 700px;
+    }
+    
+    .step {
+      margin-bottom: 80px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: start;
+    }
+    
+    .step-content {
+      position: sticky;
+      top: 40px;
+    }
+    
+    .step-number {
+      font-size: 0.8rem;
+      color: #4af;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+    
+    .step h2 {
+      font-size: 1.5rem;
+      margin-bottom: 16px;
+    }
+    
+    .step p {
+      color: #aaa;
+      margin-bottom: 16px;
+    }
+    
+    .math {
+      background: #1a1a2e;
+      border-left: 3px solid #4af;
+      padding: 16px 20px;
+      font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+      font-size: 0.95rem;
+      margin: 16px 0;
+      border-radius: 0 8px 8px 0;
+      overflow-x: auto;
+    }
+    
+    .math .comment {
+      color: #666;
+    }
+    
+    .math .keyword {
+      color: #4af;
+    }
+    
+    .math .func {
+      color: #a4f;
+    }
+    
+    .canvas-wrap {
+      background: #111;
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 4/3;
+    }
+    
+    .canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    
+    .controls {
+      padding: 16px;
+      background: #1a1a1a;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .control {
+      flex: 1;
+      min-width: 120px;
+    }
+    
+    .control label {
+      display: block;
+      font-size: 11px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+    
+    .control label span {
+      float: right;
+      color: #4af;
+      font-family: monospace;
+    }
+    
+    .control input[type="range"] {
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: #333;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    
+    .control input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #4af;
+      cursor: pointer;
+    }
+    
+    @media (max-width: 900px) {
+      .step {
+        grid-template-columns: 1fr;
+      }
+      .step-content {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Displacement Field</h1>
+    <p class="intro">
+      A step-by-step breakdown of how to create a procedural wave displacement effect in WebGL. 
+      Each section builds on the previous one, adding one concept at a time.
+    </p>
+
+    <!-- Step 1: Single Line -->
+    <section class="step" id="step1">
+      <div class="step-content">
+        <div class="step-number">Step 1</div>
+        <h2>Draw a Single Line</h2>
+        <p>
+          We start with the simplest thing: a single vertical line. In a fragment shader, 
+          we check if the x-coordinate is within a certain range.
+        </p>
+        <div class="math">
+          <span class="comment">// Get UV coordinates (0 to 1)</span><br>
+          vec2 uv = gl_FragCoord.xy / u_resolution;<br><br>
+          <span class="comment">// Draw line at x = 0.5</span><br>
+          <span class="keyword">float</span> line = <span class="func">step</span>(0.48, uv.x) - <span class="func">step</span>(0.52, uv.x);
+        </div>
+        <p>
+          <code>step(edge, x)</code> returns 0 if x &lt; edge, else 1. 
+          Subtracting two steps creates a band.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas1"></canvas>
+      </div>
+    </section>
+
+    <!-- Step 2: Multiple Lines -->
+    <section class="step" id="step2">
+      <div class="step-content">
+        <div class="step-number">Step 2</div>
+        <h2>Repeat into Multiple Lines</h2>
+        <p>
+          To create multiple lines, we use <code>fract()</code> which returns the fractional part 
+          of a number. This creates a repeating pattern.
+        </p>
+        <div class="math">
+          <span class="comment">// Multiply x to create more cells</span><br>
+          <span class="keyword">float</span> cell = <span class="func">fract</span>(uv.x * u_lines);<br><br>
+          <span class="comment">// Each cell goes 0→1, draw line when cell < thickness</span><br>
+          <span class="keyword">float</span> line = <span class="func">step</span>(u_thickness, cell);
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas2"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Lines <span id="lines2Val">10</span></label>
+            <input type="range" id="lines2" min="2" max="30" value="10">
+          </div>
+          <div class="control">
+            <label>Thickness <span id="thickness2Val">0.3</span></label>
+            <input type="range" id="thickness2" min="0.1" max="0.9" step="0.05" value="0.3">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: One-Sided Gradient -->
+    <section class="step" id="step3">
+      <div class="step-content">
+        <div class="step-number">Step 3</div>
+        <h2>One-Sided Gradient</h2>
+        <p>
+          Each band fades from bright on one side to dark on the other - 
+          like 3D ribbons catching the light.
+        </p>
+        <div class="math">
+          <span class="comment">// Position within band (0 to 1)</span><br>
+          <span class="keyword">float</span> pos = <span class="func">fract</span>(uv.x * u_lines);<br><br>
+          <span class="comment">// One-sided fade: bright at 0, dark at 1</span><br>
+          <span class="keyword">float</span> gradient = 1.0 - pos;<br><br>
+          <span class="comment">// Power controls the curve shape</span><br>
+          gradient = <span class="func">pow</span>(gradient, u_curve);
+        </div>
+        <p>
+          Higher curve values make a sharper edge. Lower values create 
+          a gentler, more linear fade.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas3"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Lines <span id="lines3Val">15</span></label>
+            <input type="range" id="lines3" min="5" max="40" value="15">
+          </div>
+          <div class="control">
+            <label>Curve <span id="curve3Val">1</span></label>
+            <input type="range" id="curve3" min="0.2" max="3" step="0.1" value="1">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: Sine Displacement -->
+    <section class="step" id="step4">
+      <div class="step-content">
+        <div class="step-number">Step 4</div>
+        <h2>Displace with Sine Wave</h2>
+        <p>
+          Here's the key insight: we can <strong>displace</strong> the x-coordinate based on 
+          the y-coordinate before drawing the lines. This bends them.
+        </p>
+        <div class="math">
+          <span class="comment">// Displacement based on Y position</span><br>
+          <span class="keyword">float</span> displacement = <span class="func">sin</span>(uv.y * PI * u_freq);<br><br>
+          <span class="comment">// Apply displacement to X</span><br>
+          <span class="keyword">float</span> displacedX = uv.x + displacement * u_amp;<br><br>
+          <span class="comment">// Draw lines using displaced X</span><br>
+          <span class="keyword">float</span> cell = <span class="func">fract</span>(displacedX * u_lines);
+        </div>
+        <p>
+          The formula <code>x' = x + sin(y) * amplitude</code> shifts each horizontal 
+          slice left or right based on a sine wave.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas4"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Amplitude <span id="amp4Val">0.15</span></label>
+            <input type="range" id="amp4" min="0" max="0.4" step="0.01" value="0.15">
+          </div>
+          <div class="control">
+            <label>Frequency <span id="freq4Val">2</span></label>
+            <input type="range" id="freq4" min="0.5" max="5" step="0.1" value="2">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 5: Falloff -->
+    <section class="step" id="step5">
+      <div class="step-content">
+        <div class="step-number">Step 5</div>
+        <h2>Add Falloff (Fade Effect)</h2>
+        <p>
+          To make the wave stronger on one side and weaker on the other, 
+          we multiply the amplitude by a falloff function.
+        </p>
+        <div class="math">
+          <span class="comment">// Falloff: 1 at left (x=0), 0 at right (x=1)</span><br>
+          <span class="keyword">float</span> falloff = <span class="func">pow</span>(1.0 - uv.x, u_power);<br><br>
+          <span class="comment">// Amplitude now varies across screen</span><br>
+          <span class="keyword">float</span> displacement = <span class="func">sin</span>(uv.y * PI * u_freq) * u_amp * falloff;
+        </div>
+        <p>
+          Using <code>pow()</code> lets us control how quickly the effect fades. 
+          Higher power = faster falloff.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas5"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Amplitude <span id="amp5Val">0.25</span></label>
+            <input type="range" id="amp5" min="0" max="0.5" step="0.01" value="0.25">
+          </div>
+          <div class="control">
+            <label>Falloff Power <span id="falloff5Val">1.5</span></label>
+            <input type="range" id="falloff5" min="0.5" max="4" step="0.1" value="1.5">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 6: 3D Shading -->
+    <section class="step" id="step6">
+      <div class="step-content">
+        <div class="step-number">Step 6</div>
+        <h2>Add 3D Shading</h2>
+        <p>
+          The derivative of sine is cosine. This tells us the <strong>slope</strong> 
+          of the wave at each point. We use this for lighting!
+        </p>
+        <div class="math">
+          <span class="comment">// Original wave</span><br>
+          <span class="keyword">float</span> wave = <span class="func">sin</span>(y * freq);<br><br>
+          <span class="comment">// Derivative = slope = how tilted the surface is</span><br>
+          <span class="keyword">float</span> slope = <span class="func">cos</span>(y * freq);<br><br>
+          <span class="comment">// Use slope for shading (tilted up = brighter)</span><br>
+          <span class="keyword">float</span> shade = slope * 0.3 + 0.5;
+        </div>
+        <p>
+          When the surface "faces up" (positive slope), it catches more light. 
+          When it "faces down", it's darker. This creates the 3D illusion.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas6"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Amplitude <span id="amp6Val">0.25</span></label>
+            <input type="range" id="amp6" min="0" max="0.5" step="0.01" value="0.25">
+          </div>
+          <div class="control">
+            <label>Shade Strength <span id="shade6Val">0.4</span></label>
+            <input type="range" id="shade6" min="0" max="1" step="0.05" value="0.4">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 7: Bunching (Jacobian) -->
+    <section class="step" id="step7">
+      <div class="step-content">
+        <div class="step-number">Step 7</div>
+        <h2>Line Bunching (Jacobian)</h2>
+        <p>
+          When you bend something, it compresses on the inside of the curve and stretches 
+          on the outside. The derivative (slope) also controls line density!
+        </p>
+        <div class="math">
+          <span class="comment">// Jacobian = how much space is stretched/compressed</span><br>
+          <span class="keyword">float</span> jacobian = 1.0 + slope * u_bunching;<br><br>
+          <span class="comment">// Multiply line spacing by jacobian</span><br>
+          <span class="keyword">float</span> cell = <span class="func">fract</span>(displacedX * u_lines * jacobian);
+        </div>
+        <p>
+          This is the "magic" that makes lines bunch together at steep parts 
+          of the wave and spread apart at flat parts.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas7"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Amplitude <span id="amp7Val">0.25</span></label>
+            <input type="range" id="amp7" min="0" max="0.5" step="0.01" value="0.25">
+          </div>
+          <div class="control">
+            <label>Bunching <span id="bunch7Val">0.8</span></label>
+            <input type="range" id="bunch7" min="0" max="2" step="0.05" value="0.8">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 8: Rotation -->
+    <section class="step" id="step8">
+      <div class="step-content">
+        <div class="step-number">Step 8</div>
+        <h2>Rotation Transform</h2>
+        <p>
+          To rotate the entire pattern, we apply a 2D rotation matrix to the UV coordinates 
+          before any other calculations.
+        </p>
+        <div class="math">
+          <span class="comment">// Rotation matrix</span><br>
+          <span class="keyword">vec2</span> <span class="func">rotate</span>(vec2 p, float angle) {<br>
+          &nbsp;&nbsp;<span class="keyword">float</span> c = <span class="func">cos</span>(angle);<br>
+          &nbsp;&nbsp;<span class="keyword">float</span> s = <span class="func">sin</span>(angle);<br>
+          &nbsp;&nbsp;<span class="keyword">return</span> vec2(p.x*c - p.y*s, p.x*s + p.y*c);<br>
+          }<br><br>
+          <span class="comment">// Rotate around center</span><br>
+          uv -= 0.5;<br>
+          uv = <span class="func">rotate</span>(uv, angle);<br>
+          uv += 0.5;
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas8"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Rotation <span id="rot8Val">25</span>°</label>
+            <input type="range" id="rot8" min="-180" max="180" value="25">
+          </div>
+          <div class="control">
+            <label>Amplitude <span id="amp8Val">0.2</span></label>
+            <input type="range" id="amp8" min="0" max="0.4" step="0.01" value="0.2">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 9: Zoom -->
+    <section class="step" id="step9">
+      <div class="step-content">
+        <div class="step-number">Step 9</div>
+        <h2>Zoom (Scale)</h2>
+        <p>
+          Zooming is simply dividing the UV coordinates by a scale factor. 
+          This makes the pattern larger or smaller.
+        </p>
+        <div class="math">
+          <span class="comment">// Center the coordinates</span><br>
+          uv -= 0.5;<br><br>
+          <span class="comment">// Divide by zoom (larger = zoom in)</span><br>
+          uv /= u_zoom;<br><br>
+          <span class="comment">// Move back</span><br>
+          uv += 0.5;
+        </div>
+        <p>
+          Zoom &gt; 1 makes the pattern appear larger (zoomed in). 
+          Zoom &lt; 1 makes it smaller (zoomed out), showing more repetitions.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas9"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Zoom <span id="zoom9Val">0.7</span></label>
+            <input type="range" id="zoom9" min="0.3" max="3" step="0.1" value="0.7">
+          </div>
+          <div class="control">
+            <label>Amplitude <span id="amp9Val">0.2</span></label>
+            <input type="range" id="amp9" min="0" max="0.4" step="0.01" value="0.2">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 10: Zoomed Out View -->
+    <section class="step" id="step10">
+      <div class="step-content">
+        <div class="step-number">Bonus</div>
+        <h2>The Big Picture</h2>
+        <p>
+          Zoom way out to see how the pattern evolves. Notice how the displacement 
+          is strong on the left and fades to straight lines on the right.
+        </p>
+        <div class="math">
+          <span class="comment">// The falloff creates the "tunnel" effect</span><br>
+          <span class="keyword">float</span> falloff = <span class="func">pow</span>(1.0 - uv.x, power);<br><br>
+          <span class="comment">// At x=0 (left): falloff = 1 (full wave)</span><br>
+          <span class="comment">// At x=1 (right): falloff = 0 (straight)</span>
+        </div>
+        <p>
+          This is why the effect looks like waves emanating from one side - 
+          the displacement amplitude varies across the screen.
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas10"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Zoom <span id="zoom10Val">0.25</span></label>
+            <input type="range" id="zoom10" min="0.1" max="1" step="0.05" value="0.25">
+          </div>
+          <div class="control">
+            <label>Falloff <span id="falloff10Val">1.5</span></label>
+            <input type="range" id="falloff10" min="0.5" max="4" step="0.1" value="1.5">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final: All Together -->
+    <section class="step" id="stepFinal">
+      <div class="step-content">
+        <div class="step-number">Complete</div>
+        <h2>Everything Combined</h2>
+        <p>
+          Putting it all together: lines + displacement + falloff + shading + bunching 
+          + rotation + zoom = the final effect!
+        </p>
+        <p>
+          Each piece is simple math. Combined, they create something that looks complex 
+          but is actually just a few lines of shader code.
+        </p>
+        <p style="margin-top: 24px;">
+          <a href="webgl.html" style="color: #4af;">→ Open the full interactive version</a>
+        </p>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvasFinal"></canvas>
+        <div class="controls">
+          <div class="control">
+            <label>Lines <span id="linesFVal">30</span></label>
+            <input type="range" id="linesF" min="10" max="60" value="30">
+          </div>
+          <div class="control">
+            <label>Amplitude <span id="ampFVal">0.25</span></label>
+            <input type="range" id="ampF" min="0" max="0.5" step="0.01" value="0.25">
+          </div>
+          <div class="control">
+            <label>Bunching <span id="bunchFVal">0.6</span></label>
+            <input type="range" id="bunchF" min="0" max="2" step="0.05" value="0.6">
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const PI = Math.PI;
+
+    // Helper to create a WebGL context and shader program
+    function createGL(canvasId, fragmentCode, uniforms = {}) {
+      const canvas = document.getElementById(canvasId);
+      const gl = canvas.getContext('webgl');
+      
+      // Enable derivatives extension for fwidth()
+      gl.getExtension('OES_standard_derivatives');
+      
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      
+      const vsSource = `
+        attribute vec2 a_position;
+        void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
+      `;
+      
+      const fsSource = `
+        #extension GL_OES_standard_derivatives : enable
+        precision highp float;
+        uniform vec2 u_resolution;
+        uniform float u_time;
+        ${Object.keys(uniforms).map(k => `uniform float ${k};`).join('\n')}
+        uniform vec2 u_mouse;
+        const float PI = 3.14159265359;
+        
+        vec2 rotate(vec2 p, float angle) {
+          float c = cos(angle);
+          float s = sin(angle);
+          return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+        }
+        
+        ${fragmentCode}
+      `;
+      
+      function createShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error(canvasId, gl.getShaderInfoLog(shader));
+          return null;
+        }
+        return shader;
+      }
+      
+      const vs = createShader(gl.VERTEX_SHADER, vsSource);
+      const fs = createShader(gl.FRAGMENT_SHADER, fsSource);
+      
+      const program = gl.createProgram();
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error(canvasId, gl.getProgramInfoLog(program));
+        return null;
+      }
+      
+      const positionBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        -1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1
+      ]), gl.STATIC_DRAW);
+      
+      const posLoc = gl.getAttribLocation(program, 'a_position');
+      const resLoc = gl.getUniformLocation(program, 'u_resolution');
+      const timeLoc = gl.getUniformLocation(program, 'u_time');
+      const mouseLoc = gl.getUniformLocation(program, 'u_mouse');
+      
+      const uniformLocs = {};
+      for (const k of Object.keys(uniforms)) {
+        uniformLocs[k] = gl.getUniformLocation(program, k);
+      }
+      
+      let mouse = { x: 0.5, y: 0.5 };
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = (e.clientX - rect.left) / rect.width;
+        mouse.y = 1.0 - (e.clientY - rect.top) / rect.height;
+      });
+      
+      return {
+        render(time, values) {
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.useProgram(program);
+          gl.uniform2f(resLoc, canvas.width, canvas.height);
+          gl.uniform1f(timeLoc, time * 0.001);
+          gl.uniform2f(mouseLoc, mouse.x, mouse.y);
+          
+          for (const [k, v] of Object.entries(values)) {
+            if (uniformLocs[k]) {
+              gl.uniform1f(uniformLocs[k], v);
+            }
+          }
+          
+          gl.enableVertexAttribArray(posLoc);
+          gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+      };
+    }
+
+    // Step 1: Single Line
+    const gl1 = createGL('canvas1', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        float line = step(0.48, uv.x) - step(0.52, uv.x);
+        gl_FragColor = vec4(vec3(line), 1.0);
+      }
+    `);
+
+    // Step 2: Multiple Lines
+    const gl2 = createGL('canvas2', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        float cell = fract(uv.x * u_lines);
+        float line = 1.0 - step(u_thickness, cell);
+        gl_FragColor = vec4(vec3(line), 1.0);
+      }
+    `, { u_lines: 10, u_thickness: 0.3 });
+
+    // Step 3: One-sided gradient
+    const gl3 = createGL('canvas3', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        
+        // Position within each band (0 to 1)
+        float pos = fract(uv.x * u_lines);
+        
+        // One-sided gradient: bright at start, dark at end
+        float aa = fwidth(pos);
+        float gradient = pow(1.0 - pos, u_curve);
+        gradient *= smoothstep(0.0, aa * 2.0, pos); // Anti-alias the edge
+        
+        gl_FragColor = vec4(vec3(gradient), 1.0);
+      }
+    `, { u_lines: 15, u_curve: 1.0 });
+
+    // Step 4: Sine Displacement
+    const gl4 = createGL('canvas4', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        float displacement = sin(uv.y * PI * u_freq) * u_amp;
+        float displacedX = uv.x + displacement;
+        float pos = fract(displacedX * 20.0);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        gl_FragColor = vec4(vec3(line), 1.0);
+      }
+    `, { u_amp: 0.15, u_freq: 2.0 });
+
+    // Step 5: Falloff
+    const gl5 = createGL('canvas5', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        float falloff = pow(1.0 - uv.x, u_falloff);
+        float displacement = sin(uv.y * PI * 2.0) * u_amp * falloff;
+        float displacedX = uv.x + displacement;
+        float pos = fract(displacedX * 25.0);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        gl_FragColor = vec4(vec3(line), 1.0);
+      }
+    `, { u_amp: 0.25, u_falloff: 1.5 });
+
+    // Step 6: 3D Shading
+    const gl6 = createGL('canvas6', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        float falloff = pow(1.0 - uv.x, 1.5);
+        float displacement = sin(uv.y * PI * 2.0) * u_amp * falloff;
+        float slope = cos(uv.y * PI * 2.0) * u_amp * falloff * 2.0 * PI;
+        float displacedX = uv.x + displacement;
+        float pos = fract(displacedX * 25.0);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        float shade = slope * u_shade + 0.5;
+        float color = line * shade;
+        color = mix(0.1, 0.95, color);
+        gl_FragColor = vec4(vec3(color), 1.0);
+      }
+    `, { u_amp: 0.25, u_shade: 0.4 });
+
+    // Step 7: Bunching
+    const gl7 = createGL('canvas7', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        float falloff = pow(1.0 - uv.x, 1.5);
+        float displacement = sin(uv.y * PI * 2.0) * u_amp * falloff;
+        float slope = cos(uv.y * PI * 2.0) * u_amp * falloff * 2.0 * PI;
+        float displacedX = uv.x + displacement;
+        float jacobian = 1.0 + slope * u_bunch;
+        jacobian = max(jacobian, 0.2);
+        float pos = fract(displacedX * 25.0 * jacobian);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        float shade = slope * 0.3 + 0.5;
+        float color = line * shade;
+        color = mix(0.1, 0.95, color);
+        gl_FragColor = vec4(vec3(color), 1.0);
+      }
+    `, { u_amp: 0.25, u_bunch: 0.8 });
+
+    // Step 8: Rotation
+    const gl8 = createGL('canvas8', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        uv -= 0.5;
+        uv = rotate(uv, u_rot);
+        uv += 0.5;
+        float falloff = pow(1.0 - uv.x, 1.5);
+        float displacement = sin(uv.y * PI * 2.0) * u_amp * falloff;
+        float slope = cos(uv.y * PI * 2.0) * u_amp * falloff * 2.0 * PI;
+        float displacedX = uv.x + displacement;
+        float jacobian = 1.0 + slope * 0.6;
+        jacobian = max(jacobian, 0.2);
+        float pos = fract(displacedX * 25.0 * jacobian);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        float shade = slope * 0.3 + 0.5;
+        float color = line * shade;
+        color = mix(0.1, 0.95, color);
+        gl_FragColor = vec4(vec3(color), 1.0);
+      }
+    `, { u_rot: 0, u_amp: 0.2 });
+
+    // Step 9: Zoom
+    const gl9 = createGL('canvas9', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        
+        // Apply zoom around center
+        uv -= 0.5;
+        uv /= u_zoom;
+        uv += 0.5;
+        
+        float falloff = pow(1.0 - uv.x, 1.5);
+        float displacement = sin(uv.y * PI * 2.0) * u_amp * falloff;
+        float slope = cos(uv.y * PI * 2.0) * u_amp * falloff * 2.0 * PI;
+        float displacedX = uv.x + displacement;
+        float jacobian = 1.0 + slope * 0.6;
+        jacobian = max(jacobian, 0.2);
+        float pos = fract(displacedX * 25.0 * jacobian);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        float shade = slope * 0.3 + 0.5;
+        float color = line * shade;
+        color = mix(0.1, 0.95, color);
+        gl_FragColor = vec4(vec3(color), 1.0);
+      }
+    `, { u_zoom: 0.7, u_amp: 0.2 });
+
+    // Step 10: Zoomed Out Big Picture
+    const gl10 = createGL('canvas10', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        
+        // Zoom way out to see the full pattern
+        uv -= 0.5;
+        uv /= u_zoom;
+        uv += 0.5;
+        
+        float falloff = pow(max(0.0, 1.0 - uv.x), u_falloff);
+        float displacement = sin(uv.y * PI * 2.0) * 0.25 * falloff;
+        float slope = cos(uv.y * PI * 2.0) * 0.25 * falloff * 2.0 * PI;
+        float displacedX = uv.x + displacement;
+        float jacobian = 1.0 + slope * 0.6;
+        jacobian = max(jacobian, 0.2);
+        float pos = fract(displacedX * 25.0 * jacobian);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        float shade = slope * 0.3 + 0.5;
+        float color = line * shade;
+        color = mix(0.1, 0.95, color);
+        gl_FragColor = vec4(vec3(color), 1.0);
+      }
+    `, { u_zoom: 0.25, u_falloff: 1.5 });
+
+    // Final: Everything
+    const glF = createGL('canvasFinal', `
+      void main() {
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        
+        float falloff = pow(1.0 - uv.x, 1.5);
+        float displacement = sin(uv.y * PI * 2.0) * u_amp * falloff;
+        float slope = cos(uv.y * PI * 2.0) * u_amp * falloff * 2.0 * PI;
+        float displacedX = uv.x + displacement;
+        float jacobian = 1.0 + slope * u_bunch;
+        jacobian = max(jacobian, 0.2);
+        float pos = fract(displacedX * u_lines * jacobian);
+        float aa = fwidth(pos);
+        float line = pow(1.0 - pos, 1.0);
+        line *= smoothstep(0.0, aa * 2.0, pos);
+        float shade = slope * 0.35 + 0.5;
+        float color = line * shade;
+        color = mix(0.1, 0.95, color);
+        gl_FragColor = vec4(vec3(color), 1.0);
+      }
+    `, { u_lines: 30, u_amp: 0.25, u_bunch: 0.6 });
+
+    // Slider bindings
+    function bindSlider(sliderId, displayId, getValue, setValue) {
+      const slider = document.getElementById(sliderId);
+      const display = document.getElementById(displayId);
+      if (!slider) return () => getValue();
+      slider.addEventListener('input', () => {
+        display.textContent = slider.value;
+        setValue(parseFloat(slider.value));
+      });
+      return () => parseFloat(slider.value);
+    }
+
+    const getLines2 = bindSlider('lines2', 'lines2Val', () => 10, () => {});
+    const getThickness2 = bindSlider('thickness2', 'thickness2Val', () => 0.3, () => {});
+    const getLines3 = bindSlider('lines3', 'lines3Val', () => 15, () => {});
+    const getCurve3 = bindSlider('curve3', 'curve3Val', () => 1, () => {});
+    const getAmp4 = bindSlider('amp4', 'amp4Val', () => 0.15, () => {});
+    const getFreq4 = bindSlider('freq4', 'freq4Val', () => 2, () => {});
+    const getAmp5 = bindSlider('amp5', 'amp5Val', () => 0.25, () => {});
+    const getFalloff5 = bindSlider('falloff5', 'falloff5Val', () => 1.5, () => {});
+    const getAmp6 = bindSlider('amp6', 'amp6Val', () => 0.25, () => {});
+    const getShade6 = bindSlider('shade6', 'shade6Val', () => 0.4, () => {});
+    const getAmp7 = bindSlider('amp7', 'amp7Val', () => 0.25, () => {});
+    const getBunch7 = bindSlider('bunch7', 'bunch7Val', () => 0.8, () => {});
+    const getRot8 = bindSlider('rot8', 'rot8Val', () => 25, () => {});
+    const getAmp8 = bindSlider('amp8', 'amp8Val', () => 0.2, () => {});
+    const getZoom9 = bindSlider('zoom9', 'zoom9Val', () => 0.7, () => {});
+    const getAmp9 = bindSlider('amp9', 'amp9Val', () => 0.2, () => {});
+    const getZoom10 = bindSlider('zoom10', 'zoom10Val', () => 0.25, () => {});
+    const getFalloff10 = bindSlider('falloff10', 'falloff10Val', () => 1.5, () => {});
+    const getLinesF = bindSlider('linesF', 'linesFVal', () => 30, () => {});
+    const getAmpF = bindSlider('ampF', 'ampFVal', () => 0.25, () => {});
+    const getBunchF = bindSlider('bunchF', 'bunchFVal', () => 0.6, () => {});
+
+    // Animation loop
+    function animate(time) {
+      gl1.render(time, {});
+      gl2.render(time, { u_lines: getLines2(), u_thickness: getThickness2() });
+      gl3.render(time, { u_lines: getLines3(), u_curve: getCurve3() });
+      gl4.render(time, { u_amp: getAmp4(), u_freq: getFreq4() });
+      gl5.render(time, { u_amp: getAmp5(), u_falloff: getFalloff5() });
+      gl6.render(time, { u_amp: getAmp6(), u_shade: getShade6() });
+      gl7.render(time, { u_amp: getAmp7(), u_bunch: getBunch7() });
+      gl8.render(time, { u_rot: getRot8() * Math.PI / 180, u_amp: getAmp8() });
+      gl9.render(time, { u_zoom: getZoom9(), u_amp: getAmp9() });
+      gl10.render(time, { u_zoom: getZoom10(), u_falloff: getFalloff10() });
+      glF.render(time, { u_lines: getLinesF(), u_amp: getAmpF(), u_bunch: getBunchF() });
+      
+      requestAnimationFrame(animate);
+    }
+    
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

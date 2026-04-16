@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animated Wave Ripples</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #111;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      gap: 40px;
+    }
+
+    .container {
+      width: 600px;
+      height: 400px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #888;
+    }
+
+    .wave-canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Controls Panel */
+    .controls {
+      background: #1a1a1a;
+      padding: 24px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 280px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    .controls h2 {
+      color: #fff;
+      font-size: 18px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #333;
+      padding-bottom: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      color: #aaa;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span {
+      color: #4af;
+      font-family: monospace;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #333;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4af;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(68, 170, 255, 0.4);
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #4af;
+      color: #000;
+    }
+
+    .btn-primary:hover {
+      background: #6cf;
+    }
+
+    .btn-secondary {
+      background: #333;
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: #444;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-btn {
+      padding: 8px 12px;
+      background: #333;
+      color: #888;
+      border: 1px solid #444;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: #4af;
+      color: #000;
+      border-color: #4af;
+    }
+
+    .toggle-btn:hover:not(.active) {
+      border-color: #666;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <!-- SVG Filters for displacement effect -->
+  <svg style="position: absolute; width: 0; height: 0;">
+    <defs>
+      <filter id="displacement">
+        <feTurbulence 
+          id="turbulence"
+          type="turbulence" 
+          baseFrequency="0.01 0.06" 
+          numOctaves="2" 
+          result="turbulence"
+          seed="1">
+        </feTurbulence>
+        <feDisplacementMap 
+          id="displace"
+          in="SourceGraphic" 
+          in2="turbulence" 
+          scale="30" 
+          xChannelSelector="R" 
+          yChannelSelector="G">
+        </feDisplacementMap>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="controls">
+    <h2>Displacement Controls</h2>
+    
+    <div class="control-group">
+      <label>Wave Size X <span id="freqXVal">0.01</span></label>
+      <input type="range" id="freqX" min="0.001" max="0.1" step="0.001" value="0.01">
+    </div>
+
+    <div class="control-group">
+      <label>Wave Size Y <span id="freqYVal">0.06</span></label>
+      <input type="range" id="freqY" min="0.001" max="0.1" step="0.001" value="0.06">
+    </div>
+
+    <div class="control-group">
+      <label>Distortion Intensity <span id="scaleVal">30</span></label>
+      <input type="range" id="scale" min="0" max="100" step="1" value="30">
+    </div>
+
+    <div class="control-group">
+      <label>Stripe Width <span id="stripeVal">4</span>px</label>
+      <input type="range" id="stripeWidth" min="1" max="20" step="1" value="4">
+    </div>
+
+    <div class="control-group">
+      <label>Octaves (Detail) <span id="octavesVal">2</span></label>
+      <input type="range" id="octaves" min="1" max="6" step="1" value="2">
+    </div>
+
+    <div class="control-group">
+      <label>Animation Speed <span id="speedVal">1.0</span>x</label>
+      <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
+    </div>
+
+    <div class="control-group">
+      <label>Turbulence Type</label>
+      <div class="toggle-group">
+        <button class="toggle-btn active" data-type="turbulence">Turbulence</button>
+        <button class="toggle-btn" data-type="fractalNoise">Fractal Noise</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Channel Selector</label>
+      <div class="toggle-group">
+        <button class="toggle-btn active" data-channel="R-G">R → G</button>
+        <button class="toggle-btn" data-channel="R-B">R → B</button>
+        <button class="toggle-btn" data-channel="G-B">G → B</button>
+        <button class="toggle-btn" data-channel="R-R">R → R</button>
+      </div>
+    </div>
+
+    <div class="button-group">
+      <button class="btn-primary" id="toggleAnim">⏸ Pause</button>
+      <button class="btn-secondary" id="randomize">🎲 Random</button>
+      <button class="btn-secondary" id="reset">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="stripes" id="stripes"></div>
+  </div>
+
+  <script>
+    const turbulence = document.getElementById('turbulence');
+    const displace = document.getElementById('displace');
+    const stripes = document.getElementById('stripes');
+
+    // Animation state
+    let animating = true;
+    let speed = 1;
+    let time = 0;
+    let baseFreqX = 0.01;
+    let baseFreqY = 0.06;
+    let baseScale = 30;
+
+    // Sliders
+    const freqXSlider = document.getElementById('freqX');
+    const freqYSlider = document.getElementById('freqY');
+    const scaleSlider = document.getElementById('scale');
+    const stripeSlider = document.getElementById('stripeWidth');
+    const octavesSlider = document.getElementById('octaves');
+    const speedSlider = document.getElementById('speed');
+
+    // Value displays
+    const freqXVal = document.getElementById('freqXVal');
+    const freqYVal = document.getElementById('freqYVal');
+    const scaleVal = document.getElementById('scaleVal');
+    const stripeVal = document.getElementById('stripeVal');
+    const octavesVal = document.getElementById('octavesVal');
+    const speedVal = document.getElementById('speedVal');
+
+    // Update functions
+    function updateStripes(width) {
+      stripes.style.background = `repeating-linear-gradient(
+        90deg,
+        #000 0px,
+        #000 ${width}px,
+        #fff ${width}px,
+        #fff ${width * 2}px
+      )`;
+    }
+
+    function updateTurbulence() {
+      turbulence.setAttribute('baseFrequency', `${baseFreqX} ${baseFreqY}`);
+    }
+
+    function updateDisplacement() {
+      displace.setAttribute('scale', baseScale);
+    }
+
+    // Slider event listeners
+    freqXSlider.addEventListener('input', (e) => {
+      baseFreqX = parseFloat(e.target.value);
+      freqXVal.textContent = baseFreqX.toFixed(3);
+      updateTurbulence();
+    });
+
+    freqYSlider.addEventListener('input', (e) => {
+      baseFreqY = parseFloat(e.target.value);
+      freqYVal.textContent = baseFreqY.toFixed(3);
+      updateTurbulence();
+    });
+
+    scaleSlider.addEventListener('input', (e) => {
+      baseScale = parseInt(e.target.value);
+      scaleVal.textContent = baseScale;
+      updateDisplacement();
+    });
+
+    stripeSlider.addEventListener('input', (e) => {
+      const width = parseInt(e.target.value);
+      stripeVal.textContent = width;
+      updateStripes(width);
+    });
+
+    octavesSlider.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      octavesVal.textContent = val;
+      turbulence.setAttribute('numOctaves', val);
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      speed = parseFloat(e.target.value);
+      speedVal.textContent = speed.toFixed(1);
+    });
+
+    // Toggle buttons
+    document.querySelectorAll('[data-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-type]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        turbulence.setAttribute('type', btn.dataset.type);
+      });
+    });
+
+    document.querySelectorAll('[data-channel]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-channel]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const [x, y] = btn.dataset.channel.split('-');
+        displace.setAttribute('xChannelSelector', x);
+        displace.setAttribute('yChannelSelector', y);
+      });
+    });
+
+    // Control buttons
+    document.getElementById('toggleAnim').addEventListener('click', (e) => {
+      animating = !animating;
+      e.target.textContent = animating ? '⏸ Pause' : '▶ Play';
+    });
+
+    document.getElementById('randomize').addEventListener('click', () => {
+      freqXSlider.value = baseFreqX = Math.random() * 0.05 + 0.005;
+      freqYSlider.value = baseFreqY = Math.random() * 0.08 + 0.01;
+      scaleSlider.value = baseScale = Math.random() * 60 + 10;
+      stripeSlider.value = Math.floor(Math.random() * 10 + 2);
+      octavesSlider.value = Math.floor(Math.random() * 4 + 1);
+      
+      freqXVal.textContent = baseFreqX.toFixed(3);
+      freqYVal.textContent = baseFreqY.toFixed(3);
+      scaleVal.textContent = Math.round(baseScale);
+      stripeVal.textContent = stripeSlider.value;
+      octavesVal.textContent = octavesSlider.value;
+      
+      updateStripes(parseInt(stripeSlider.value));
+      updateTurbulence();
+      updateDisplacement();
+      turbulence.setAttribute('numOctaves', octavesSlider.value);
+      turbulence.setAttribute('seed', Math.floor(Math.random() * 1000));
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      freqXSlider.value = baseFreqX = 0.01;
+      freqYSlider.value = baseFreqY = 0.06;
+      scaleSlider.value = baseScale = 30;
+      stripeSlider.value = 4;
+      octavesSlider.value = 2;
+      speedSlider.value = speed = 1;
+      
+      freqXVal.textContent = '0.01';
+      freqYVal.textContent = '0.06';
+      scaleVal.textContent = '30';
+      stripeVal.textContent = '4';
+      octavesVal.textContent = '2';
+      speedVal.textContent = '1.0';
+      
+      updateStripes(4);
+      updateTurbulence();
+      updateDisplacement();
+      turbulence.setAttribute('numOctaves', 2);
+      turbulence.setAttribute('type', 'turbulence');
+      turbulence.setAttribute('seed', 1);
+      
+      document.querySelectorAll('[data-type]').forEach(b => b.classList.remove('active'));
+      document.querySelector('[data-type="turbulence"]').classList.add('active');
+      
+      document.querySelectorAll('[data-channel]').forEach(b => b.classList.remove('active'));
+      document.querySelector('[data-channel="R-G"]').classList.add('active');
+      displace.setAttribute('xChannelSelector', 'R');
+      displace.setAttribute('yChannelSelector', 'G');
+    });
+
+    // Animation loop
+    function animate() {
+      if (animating) {
+        time += 0.016 * speed;
+        
+        // Animate frequency with sine wave
+        const animFreqX = baseFreqX + Math.sin(time) * 0.005;
+        const animFreqY = baseFreqY + Math.cos(time * 0.7) * 0.01;
+        const animScale = baseScale + Math.sin(time * 1.3) * 10;
+        
+        turbulence.setAttribute('baseFrequency', `${animFreqX} ${animFreqY}`);
+        displace.setAttribute('scale', animScale);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

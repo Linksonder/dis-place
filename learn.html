@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Understanding the Wave</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #111;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+      padding: 20px;
+    }
+    .container {
+      display: flex;
+      gap: 40px;
+      align-items: flex-start;
+    }
+    canvas {
+      background: #808080;
+      border-radius: 8px;
+    }
+    .controls {
+      background: #1a1a1a;
+      padding: 20px;
+      border-radius: 8px;
+      min-width: 300px;
+    }
+    h2 { margin-bottom: 20px; }
+    .step {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #222;
+      border-radius: 6px;
+    }
+    .step h3 {
+      color: #4af;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .step p {
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+    .active { background: #4af; color: #000; }
+    .inactive { background: #333; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div>
+      <canvas id="canvas" width="600" height="400"></canvas>
+    </div>
+    
+    <div class="controls">
+      <h2>Build the Wave Step by Step</h2>
+      
+      <div class="step">
+        <h3>Step 1: Vertical Lines</h3>
+        <p>Just draw evenly spaced vertical lines.</p>
+        <button id="step1" class="active">Show</button>
+      </div>
+      
+      <div class="step">
+        <h3>Step 2: Add S-Curve</h3>
+        <p>Displace each line's X position using sin(y). Creates an S shape.</p>
+        <button id="step2" class="inactive">Show</button>
+      </div>
+      
+      <div class="step">
+        <h3>Step 3: Edge Factor</h3>
+        <p>Center lines = straight. Edge lines = max curve. Uses distance from center.</p>
+        <button id="step3" class="inactive">Show</button>
+      </div>
+      
+      <div class="step">
+        <h3>Step 4: Mirror Sides</h3>
+        <p>Left side curves left, right side curves right.</p>
+        <button id="step4" class="inactive">Show</button>
+      </div>
+      
+      <div class="step">
+        <h3>Step 5: Animate!</h3>
+        <p>Add time to the sin() phase. Wave ripples outward.</p>
+        <button id="step5" class="inactive">Show</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    const centerX = width / 2;
+    
+    let currentStep = 1;
+    let time = 0;
+    
+    const lineCount = 30;
+    const amplitude = 60;
+    
+    // Button handlers
+    for (let i = 1; i <= 5; i++) {
+      document.getElementById('step' + i).addEventListener('click', (e) => {
+        // Update button styles
+        for (let j = 1; j <= 5; j++) {
+          document.getElementById('step' + j).className = (j === i) ? 'active' : 'inactive';
+        }
+        currentStep = i;
+      });
+    }
+    
+    function draw() {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, width, height);
+      
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      
+      const lineSpacing = width / lineCount;
+      
+      for (let i = 0; i <= lineCount; i++) {
+        const baseX = i * lineSpacing;
+        
+        // Distance from center: 0 at center, 1 at edges
+        const distFromCenter = Math.abs(baseX - centerX) / centerX;
+        
+        // Which side? -1 for left, +1 for right
+        const side = baseX < centerX ? -1 : 1;
+        
+        ctx.beginPath();
+        
+        for (let y = 0; y <= height; y += 4) {
+          const normalizedY = y / height;  // 0 to 1
+          
+          let x = baseX;
+          
+          if (currentStep >= 2) {
+            // Step 2: Basic S-curve using sin(y)
+            const sCurve = Math.sin(normalizedY * Math.PI * 2);
+            x = baseX + sCurve * amplitude;
+          }
+          
+          if (currentStep >= 3) {
+            // Step 3: Reduce curve at center, max at edges
+            const sCurve = Math.sin(normalizedY * Math.PI * 2);
+            const edgeFactor = Math.pow(distFromCenter, 1.5);
+            x = baseX + sCurve * amplitude * edgeFactor;
+          }
+          
+          if (currentStep >= 4) {
+            // Step 4: Mirror - left curves left, right curves right
+            const sCurve = Math.sin(normalizedY * Math.PI * 2);
+            const edgeFactor = Math.pow(distFromCenter, 1.5);
+            x = baseX + sCurve * amplitude * edgeFactor * side;
+          }
+          
+          if (currentStep >= 5) {
+            // Step 5: Animate - phase offset based on distance
+            const phaseOffset = -distFromCenter * 3;
+            const sCurve = Math.sin(normalizedY * Math.PI * 2 + time + phaseOffset);
+            const edgeFactor = Math.pow(distFromCenter, 1.5);
+            x = baseX + sCurve * amplitude * edgeFactor * side;
+          }
+          
+          if (y === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        
+        ctx.stroke();
+      }
+    }
+    
+    function animate() {
+      time += 0.03;
+      draw();
+      requestAnimationFrame(animate);
+    }
+    
+    animate();
+  </script>
+</body>
+</html>

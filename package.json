@@ -1,0 +1,47 @@
+{
+  "name": "dis-place",
+  "version": "1.0.0",
+  "description": "WebGL displacement wave background effect as a Web Component",
+  "main": "dist/dis-place.js",
+  "module": "dist/dis-place.esm.js",
+  "types": "dist/dis-place.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/dis-place.esm.js",
+      "require": "./dist/dis-place.js",
+      "types": "./dist/dis-place.d.ts"
+    },
+    "./animations": {
+      "import": "./dist/animations.esm.js",
+      "require": "./dist/animations.js",
+      "types": "./dist/animations.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node build.js",
+    "dev": "npx serve ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yourusername/dis-place.git"
+  },
+  "keywords": [
+    "webgl",
+    "displacement",
+    "wave",
+    "background",
+    "web-component",
+    "animation",
+    "shader"
+  ],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/yourusername/dis-place/issues"
+  },
+  "homepage": "https://yourusername.github.io/dis-place/"
+}

@@ -1,0 +1,1 @@
+http://127.0.0.1:5500/webgl.html?lines=27&amp=0.01&freq=0.9&falloff=0.8&thickness=0.2&rotation=-144&skewX=0.52&skewY=0&offsetX=-2.8999999999999977&offsetY=0&zoom=0.65&mouseForce=0&mouseRadius=0.42&bunching=2

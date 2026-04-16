@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Wave Pattern</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #111;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      gap: 40px;
+    }
+
+    .container {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    /* Controls Panel */
+    .controls {
+      background: #1a1a1a;
+      padding: 24px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 280px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    .controls h2 {
+      color: #fff;
+      font-size: 18px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #333;
+      padding-bottom: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      color: #aaa;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span {
+      color: #4af;
+      font-family: monospace;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #333;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4af;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(68, 170, 255, 0.4);
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #4af;
+      color: #000;
+    }
+
+    .btn-primary:hover {
+      background: #6cf;
+    }
+
+    .btn-secondary {
+      background: #333;
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: #444;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <h2>3D Wave Controls</h2>
+    
+    <div class="control-group">
+      <label>Line Count <span id="waveCountVal">40</span></label>
+      <input type="range" id="waveCount" min="10" max="80" step="1" value="40">
+    </div>
+
+    <div class="control-group">
+      <label>Wave Amplitude <span id="amplitudeVal">80</span></label>
+      <input type="range" id="amplitude" min="10" max="200" step="1" value="80">
+    </div>
+
+    <div class="control-group">
+      <label>Wave Frequency <span id="frequencyVal">2</span></label>
+      <input type="range" id="frequency" min="0.5" max="6" step="0.1" value="2">
+    </div>
+
+    <div class="control-group">
+      <label>Edge Factor <span id="perspectiveVal">1.5</span></label>
+      <input type="range" id="perspective" min="0.1" max="4" step="0.1" value="1.5">
+    </div>
+
+    <div class="control-group" style="display:none">
+      <label>Origin X <span id="originXVal">0</span></label>
+      <input type="range" id="originX" min="-3" max="1" step="0.1" value="0">
+    </div>
+
+    <div class="control-group" style="display:none">
+      <label>Origin Y <span id="originYVal">0</span></label>
+      <input type="range" id="originY" min="0" max="3" step="0.1" value="0">
+    </div>
+
+    <div class="control-group">
+      <label>Animation Speed <span id="speedVal">1.0</span>x</label>
+      <input type="range" id="speed" min="0" max="3" step="0.1" value="1">
+    </div>
+
+    <div class="control-group">
+      <label>3D Depth <span id="depthVal">0.5</span></label>
+      <input type="range" id="depth" min="0" max="1" step="0.05" value="0.5">
+    </div>
+
+    <div class="button-group">
+      <button class="btn-primary" id="toggleAnim">⏸ Pause</button>
+      <button class="btn-secondary" id="reset">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <canvas id="canvas" width="800" height="500"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+
+    // Parameters
+    let params = {
+      lineCount: 40,
+      amplitude: 80,
+      frequency: 2,
+      edgeFactor: 1.5,
+      speed: 1,
+      depth: 0.5
+    };
+
+    let animating = true;
+    let time = 0;
+
+    // Get all sliders
+    const sliders = {
+      waveCount: document.getElementById('waveCount'),
+      amplitude: document.getElementById('amplitude'),
+      frequency: document.getElementById('frequency'),
+      perspective: document.getElementById('perspective'),
+      originX: document.getElementById('originX'),
+      originY: document.getElementById('originY'),
+      speed: document.getElementById('speed'),
+      depth: document.getElementById('depth')
+    };
+
+    const displays = {
+      waveCount: document.getElementById('waveCountVal'),
+      amplitude: document.getElementById('amplitudeVal'),
+      frequency: document.getElementById('frequencyVal'),
+      perspective: document.getElementById('perspectiveVal'),
+      originX: document.getElementById('originXVal'),
+      originY: document.getElementById('originYVal'),
+      speed: document.getElementById('speedVal'),
+      depth: document.getElementById('depthVal')
+    };
+
+    // Map sliders to new params
+    sliders.waveCount.value = params.lineCount;
+    sliders.waveCount.min = 10;
+    sliders.waveCount.max = 80;
+    displays.waveCount.textContent = params.lineCount;
+
+    sliders.amplitude.value = params.amplitude;
+    sliders.amplitude.min = 10;
+    sliders.amplitude.max = 200;
+    displays.amplitude.textContent = params.amplitude;
+
+    sliders.frequency.value = params.frequency;
+    sliders.frequency.min = 0.5;
+    sliders.frequency.max = 6;
+    displays.frequency.textContent = params.frequency;
+
+    sliders.perspective.value = params.edgeFactor;
+    displays.perspective.textContent = params.edgeFactor;
+
+    // Setup slider listeners
+    sliders.waveCount.addEventListener('input', (e) => {
+      params.lineCount = parseInt(e.target.value);
+      displays.waveCount.textContent = params.lineCount;
+    });
+
+    sliders.amplitude.addEventListener('input', (e) => {
+      params.amplitude = parseFloat(e.target.value);
+      displays.amplitude.textContent = params.amplitude;
+    });
+
+    sliders.frequency.addEventListener('input', (e) => {
+      params.frequency = parseFloat(e.target.value);
+      displays.frequency.textContent = params.frequency;
+    });
+
+    sliders.perspective.addEventListener('input', (e) => {
+      params.edgeFactor = parseFloat(e.target.value);
+      displays.perspective.textContent = params.edgeFactor;
+    });
+
+    sliders.speed.addEventListener('input', (e) => {
+      params.speed = parseFloat(e.target.value);
+      displays.speed.textContent = params.speed.toFixed(1);
+    });
+
+    sliders.depth.addEventListener('input', (e) => {
+      params.depth = parseFloat(e.target.value);
+      displays.depth.textContent = params.depth;
+    });
+
+    // Toggle animation
+    document.getElementById('toggleAnim').addEventListener('click', (e) => {
+      animating = !animating;
+      e.target.textContent = animating ? '⏸ Pause' : '▶ Play';
+    });
+
+    // Reset
+    document.getElementById('reset').addEventListener('click', () => {
+      params = {
+        lineCount: 40,
+        amplitude: 80,
+        frequency: 2,
+        edgeFactor: 1.5,
+        speed: 1,
+        depth: 0.5
+      };
+      
+      sliders.waveCount.value = params.lineCount;
+      sliders.amplitude.value = params.amplitude;
+      sliders.frequency.value = params.frequency;
+      sliders.perspective.value = params.edgeFactor;
+      sliders.speed.value = params.speed;
+      sliders.depth.value = params.depth;
+      
+      displays.waveCount.textContent = params.lineCount;
+      displays.amplitude.textContent = params.amplitude;
+      displays.frequency.textContent = params.frequency;
+      displays.perspective.textContent = params.edgeFactor;
+      displays.speed.textContent = params.speed.toFixed(1);
+      displays.depth.textContent = params.depth;
+    });
+
+    // Calculate x displacement for a vertical line
+    function getDisplacement(distFromCenter, y, phase) {
+      // S-curve based on y, with phase offset for animation
+      const sCurve = Math.sin(y * Math.PI * params.frequency + phase);
+      
+      // Edge multiplier: center = 0 (straight), edges = 1 (max curve)
+      const edgeMultiplier = Math.pow(distFromCenter, params.edgeFactor * 2);
+      
+      return sCurve * params.amplitude * edgeMultiplier;
+    }
+
+    function draw() {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, width, height);
+
+      const centerX = width / 2;
+      const lineSpacing = width / params.lineCount;
+      const segments = 100;
+
+      for (let i = 0; i <= params.lineCount; i++) {
+        const baseX = i * lineSpacing;
+        const nextBaseX = (i + 1) * lineSpacing;
+        
+        // Distance from center (0 to 1)
+        const distFromCenter = Math.abs(baseX - centerX) / centerX;
+        const nextDistFromCenter = Math.abs(nextBaseX - centerX) / centerX;
+        
+        // Phase offset: center = ahead, edges = behind → waves move outward
+        const phaseOffset = -distFromCenter * 4;
+        const nextPhaseOffset = -nextDistFromCenter * 4;
+        
+        // Which side of center (for curve direction)
+        const side = baseX < centerX ? -1 : 1;
+        
+        const leftPoints = [];
+        const rightPoints = [];
+        
+        for (let j = 0; j <= segments; j++) {
+          const y = (j / segments) * height;
+          const normalizedY = j / segments;
+          
+          const leftDisp = getDisplacement(distFromCenter, normalizedY, time + phaseOffset) * side;
+          const rightDisp = getDisplacement(nextDistFromCenter, normalizedY, time + nextPhaseOffset) * side;
+          
+          leftPoints.push({ x: baseX + leftDisp, y: y });
+          rightPoints.push({ x: nextBaseX + rightDisp, y: y });
+        }
+        
+        // Draw band
+        ctx.beginPath();
+        ctx.moveTo(leftPoints[0].x, leftPoints[0].y);
+        for (let j = 1; j < leftPoints.length; j++) ctx.lineTo(leftPoints[j].x, leftPoints[j].y);
+        for (let j = rightPoints.length - 1; j >= 0; j--) ctx.lineTo(rightPoints[j].x, rightPoints[j].y);
+        ctx.closePath();
+        
+        // Shading
+        const avgDist = (distFromCenter + nextDistFromCenter) / 2;
+        const curvature = side * avgDist * 0.5;
+        const shade = Math.max(40, Math.min(220, 128 + curvature * 80 * params.depth));
+        
+        const gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, `rgb(${Math.min(240, shade + 30)}, ${Math.min(240, shade + 30)}, ${Math.min(240, shade + 30)})`);
+        gradient.addColorStop(0.5, `rgb(${shade}, ${shade}, ${shade})`);
+        gradient.addColorStop(1, `rgb(${Math.max(30, shade - 30)}, ${Math.max(30, shade - 30)}, ${Math.max(30, shade - 30)})`);
+        
+        ctx.fillStyle = gradient;
+        ctx.fill();
+      }
+    }
+
+    function animate() {
+      if (animating) {
+        time += 0.03 * params.speed;
+      }
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
